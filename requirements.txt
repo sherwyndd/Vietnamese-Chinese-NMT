@@ -1,0 +1,5 @@
+pandas
+sentencepiece
+sacrebleu
+tqdm
+torch>=2.0.0
