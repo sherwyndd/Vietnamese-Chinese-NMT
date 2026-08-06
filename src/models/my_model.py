@@ -1,7 +1,10 @@
+import random
+
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
-import random
+
+from src.models.backbones.attention import Attention
+
 
 class EncoderRNN(nn.Module):
     def __init__(self, vocab_size, emb_size, hidden_size):
@@ -9,24 +12,12 @@ class EncoderRNN(nn.Module):
         self.embedding = nn.Embedding(vocab_size, emb_size, padding_idx=0)
         self.dropout = nn.Dropout(0.3)
         self.rnn = nn.GRU(emb_size, hidden_size, batch_first=True)
+
     def forward(self, src):
         emb = self.dropout(self.embedding(src))
-        outputs, hidden = self.rnn(emb)   
-        return outputs, hidden            
+        outputs, hidden = self.rnn(emb)
+        return outputs, hidden
 
-class Attention(nn.Module):
-    def __init__(self, hidden_size):
-        super().__init__()
-        self.W1 = nn.Linear(hidden_size, hidden_size)
-        self.W2 = nn.Linear(hidden_size, hidden_size)
-        self.V = nn.Linear(hidden_size, 1)
-
-    def forward(self, hidden, encoder_outputs):
-        h_trans = hidden.transpose(0, 1)
-        score = self.V(torch.tanh(self.W1(h_trans) + self.W2(encoder_outputs)))
-        attn_weights = F.softmax(score.squeeze(-1), dim=1).unsqueeze(1)
-        context = torch.bmm(attn_weights, encoder_outputs)
-        return context, attn_weights
 
 class DecoderRNN(nn.Module):
     def __init__(self, vocab_size, emb_size, hidden_size):
@@ -44,6 +35,7 @@ class DecoderRNN(nn.Module):
         output, hidden = self.rnn(rnn_input, hidden)
         pred = self.fc(output.squeeze(1))
         return pred, hidden
+
 
 class Seq2Seq(nn.Module):
     def __init__(self, encoder, decoder):

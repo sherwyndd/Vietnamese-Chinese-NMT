@@ -1,5 +1,34 @@
 # Tài Liệu Kỹ Thuật Chi Tiết - Neural Machine Translation (Zh-Vi)
 
+## Cấu trúc thư mục mới
+
+Dự án đã được tái cấu trúc theo layout module hóa:
+
+- data/ : dữ liệu thô, dữ liệu đã xử lý và dữ liệu bên ngoài
+- configs/ : các file cấu hình YAML
+- checkpoints/ : checkpoint và mô hình đã train
+- logs/ : log và artifact huấn luyện
+- src/ : code chính được chia theo data, models, trainers và utils
+- tests/ : tests cho pipeline dữ liệu và mô hình
+
+## Chạy dự án
+
+```bash
+python train.py
+```
+
+```bash
+python evaluate.py
+```
+
+## Test
+
+```bash
+pytest -q
+```
+
+---
+
 Dự án này là một hệ thống Neural Machine Translation (Dịch Máy Thần Kinh) cho cặp ngôn ngữ Tiếng Trung - Tiếng Việt. Đặc biệt, hệ thống được thiết kế và tối ưu hoá để **hoạt động cực kỳ hiệu quả trên dữ liệu tài nguyên thấp (Low-Resource Datasets)**. 
 
 Bằng cách sử dụng mô hình Seq2Seq với cơ chế Attention kết hợp cùng các kỹ thuật regularization mạnh mẽ (như R-Drop, Label Smoothing) và thuật toán tối ưu phẳng SAM Optimizer, dự án đạt được chất lượng dịch vượt trội mà không cần dùng đến các lượng dữ liệu khổng lồ hay mô hình hàng tỷ tham số.

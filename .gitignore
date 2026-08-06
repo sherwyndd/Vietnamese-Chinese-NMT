@@ -1,4 +1,11 @@
 old/
 __pycache__/
 checkpoints/
+logs/
+data/
+*.pyc
+*.pyo
+*.pt
+*.pth
+*.zip
 
