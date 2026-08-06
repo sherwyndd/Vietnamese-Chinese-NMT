@@ -4,6 +4,7 @@ import pandas as pd
 from tqdm import tqdm
 import zipfile
 
+
 def beam_search_decode(model, src_tensor, beam_width=5, max_len=80, bos_id=2, eos_id=3, device="cuda"):
     model.eval()
     with torch.no_grad():
@@ -32,16 +33,19 @@ def beam_search_decode(model, src_tensor, beam_width=5, max_len=80, bos_id=2, eo
                 break
 
         best_seq = beams[0][1]
-        if best_seq[0] == bos_id: best_seq = best_seq[1:]
-        if eos_id in best_seq: best_seq = best_seq[:best_seq.index(eos_id)]
+        if best_seq[0] == bos_id:
+            best_seq = best_seq[1:]
+        if eos_id in best_seq:
+            best_seq = best_seq[: best_seq.index(eos_id)]
         return best_seq
+
 
 @torch.no_grad()
 def translate_test(model, test_src, sp_src, sp_tgt, out_path, max_len, device, beam_width=3):
     model.eval()
     outputs = []
     for s in tqdm(test_src, desc="Translating (Beam Search)"):
-        src_ids = [2] + sp_src.EncodeAsIds(s)[:max_len-2] + [3]
+        src_ids = [2] + sp_src.EncodeAsIds(s)[: max_len - 2] + [3]
         src_tensor = torch.tensor([src_ids], dtype=torch.long, device=device)
         best_ids = beam_search_decode(model, src_tensor, beam_width=beam_width, max_len=max_len, bos_id=2, eos_id=3, device=device)
         vi_sent = sp_tgt.DecodeIds(best_ids)
@@ -50,6 +54,7 @@ def translate_test(model, test_src, sp_src, sp_tgt, out_path, max_len, device, b
     df = pd.DataFrame({"tieng_trung": test_src, "tieng_viet": outputs})
     df.to_csv(out_path, index=False, encoding="utf-8-sig")
     return out_path
+
 
 def create_submission_zip(submission_path, zip_path="submission.zip"):
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:

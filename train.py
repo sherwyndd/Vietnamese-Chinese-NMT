@@ -1,19 +1,22 @@
 import os
+
 import torch
 import torch.nn as nn
 import torch.optim as optim
 
-from config import *
-from utils import set_seed, read_lines, count_parameters
-from tokenizer import setup_tokenizers
-from dataset import get_dataloaders
-from model import EncoderRNN, DecoderRNN, Seq2Seq
-from optimizer import SAM
-from trainer import train_epoch, evaluate_bleu
-from inference import translate_test, create_submission_zip
+from src.config import *
+from src.data.dataset import get_dataloaders
+from src.data.tokenizer import setup_tokenizers
+from src.models.my_model import EncoderRNN, DecoderRNN, Seq2Seq
+from src.trainers.trainer import train_epoch, evaluate_bleu
+from src.trainers.evaluator import translate_test, create_submission_zip
+from src.trainers.optimizer import SAM
+from src.utils.helpers import read_lines, count_parameters, set_seed
+
 
 def get_teacher_forcing_ratio(epoch):
     return max(0.25, 0.95 ** epoch)
+
 
 def main():
     print(f"PyTorch version: {torch.__version__}")
@@ -44,7 +47,7 @@ def main():
     model = Seq2Seq(encoder, decoder).to(DEVICE)
 
     print(f"Model has {count_parameters(model):,} trainable parameters")
-    
+
     criterion = nn.CrossEntropyLoss(ignore_index=0, label_smoothing=0.1)
     optimizer = SAM(model.parameters(), base_optimizer=optim.AdamW, rho=0.05, lr=LR, weight_decay=1e-4)
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS, eta_min=1e-6)
@@ -59,10 +62,10 @@ def main():
         else:
             current_ratio = get_teacher_forcing_ratio(epoch - RLOSS_EPOCH)
             loss = train_epoch(model, dataloader, criterion, optimizer, teacher_forcing_ratio=current_ratio, is_train=False, device=DEVICE)
-        
+
         bleu = evaluate_bleu(model, valid_loader, sp_vi, MAX_LEN, DEVICE)
         scheduler.step()
-        
+
         if bleu > best_bleu:
             best_bleu = bleu
             torch.save({
@@ -78,7 +81,7 @@ def main():
 
     print(f"\nTraining completed!")
     print(f"Best validation BLEU: {best_bleu:.2f}")
-    
+
     checkpoint = torch.load(best_model_path, map_location=DEVICE)
     model.load_state_dict(checkpoint['model_state_dict'])
     print(f"Loaded best model from epoch {checkpoint['epoch']}")
@@ -88,6 +91,7 @@ def main():
     print(f"Translation completed! Saved to: {submission_path}")
 
     create_submission_zip(submission_path)
+
 
 if __name__ == "__main__":
     main()
